@@ -1,56 +1,91 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "clips": [
     {
       "id": "idle",
       "kind": "idle",
       "bridge": 0,
-      "cols": 10,
+      "cols": 4,
       "frames": 96,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "idle.webp"
+        "idle.webp",
+        "idle-1.webp",
+        "idle-2.webp",
+        "idle-3.webp",
+        "idle-4.webp",
+        "idle-5.webp",
+        "idle-6.webp",
+        "idle-7.webp",
+        "idle-8.webp",
+        "idle-9.webp",
+        "idle-10.webp",
+        "idle-11.webp"
       ]
     },
     {
       "id": "walk_L",
       "kind": "cycle",
       "bridge": 11,
-      "cols": 7,
+      "cols": 4,
       "frames": 43,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "walk_L.webp"
+        "walk_L.webp",
+        "walk_L-1.webp",
+        "walk_L-2.webp",
+        "walk_L-3.webp",
+        "walk_L-4.webp",
+        "walk_L-5.webp"
       ]
     },
     {
       "id": "walk_R",
       "kind": "cycle",
       "bridge": 14,
-      "cols": 7,
+      "cols": 4,
       "frames": 46,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "walk_R.webp"
+        "walk_R.webp",
+        "walk_R-1.webp",
+        "walk_R-2.webp",
+        "walk_R-3.webp",
+        "walk_R-4.webp",
+        "walk_R-5.webp"
       ]
     },
     {
       "id": "curl",
       "kind": "cycle",
       "bridge": 11,
-      "cols": 10,
+      "cols": 4,
       "frames": 83,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "curl.webp"
+        "curl.webp",
+        "curl-1.webp",
+        "curl-2.webp",
+        "curl-3.webp",
+        "curl-4.webp",
+        "curl-5.webp",
+        "curl-6.webp",
+        "curl-7.webp",
+        "curl-8.webp",
+        "curl-9.webp",
+        "curl-10.webp"
       ]
     },
     {
@@ -62,138 +97,177 @@
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "pet.webp"
+        "pet.webp",
+        "pet-1.webp"
       ]
     },
     {
       "id": "success",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 19,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "success.webp"
+        "success.webp",
+        "success-1.webp",
+        "success-2.webp"
       ]
     },
     {
       "id": "thinking",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 19,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "thinking.webp"
+        "thinking.webp",
+        "thinking-1.webp",
+        "thinking-2.webp"
       ]
     },
     {
       "id": "waiting",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 18,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "waiting.webp"
+        "waiting.webp",
+        "waiting-1.webp",
+        "waiting-2.webp"
       ]
     },
     {
       "id": "failed",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 18,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "failed.webp"
+        "failed.webp",
+        "failed-1.webp",
+        "failed-2.webp"
       ]
     },
     {
       "id": "sleep",
       "kind": "pose",
       "bridge": 0,
-      "cols": 6,
+      "cols": 4,
       "frames": 29,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "sleep.webp"
+        "sleep.webp",
+        "sleep-1.webp",
+        "sleep-2.webp",
+        "sleep-3.webp"
       ]
     },
     {
       "id": "gift",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 24,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "gift.webp"
+        "gift.webp",
+        "gift-1.webp",
+        "gift-2.webp"
       ]
     },
     {
       "id": "quota_empty",
       "kind": "pose",
       "bridge": 0,
-      "cols": 5,
+      "cols": 4,
       "frames": 22,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "quota_empty.webp"
+        "quota_empty.webp",
+        "quota_empty-1.webp",
+        "quota_empty-2.webp"
       ]
     },
     {
       "id": "drink",
       "kind": "pose",
       "bridge": 0,
-      "cols": 6,
+      "cols": 4,
       "frames": 30,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "drink.webp"
+        "drink.webp",
+        "drink-1.webp",
+        "drink-2.webp",
+        "drink-3.webp"
       ]
     },
     {
       "id": "squat",
       "kind": "pose",
       "bridge": 0,
-      "cols": 6,
+      "cols": 4,
       "frames": 36,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "squat.webp"
+        "squat.webp",
+        "squat-1.webp",
+        "squat-2.webp",
+        "squat-3.webp",
+        "squat-4.webp"
       ]
     },
     {
       "id": "bench_press",
       "kind": "pose",
       "bridge": 0,
-      "cols": 7,
+      "cols": 4,
       "frames": 41,
       "frameWidth": 320,
       "frameHeight": 320,
       "fps": 30,
+      "pageSize": 8,
       "files": [
-        "bench_press.webp"
+        "bench_press.webp",
+        "bench_press-1.webp",
+        "bench_press-2.webp",
+        "bench_press-3.webp",
+        "bench_press-4.webp",
+        "bench_press-5.webp"
       ]
     }
   ]

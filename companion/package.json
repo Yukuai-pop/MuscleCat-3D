@@ -1,7 +1,7 @@
 {
   "name": "musclecat-3d-companion",
   "productName": "MuscleCat 3D Companion",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "MuscleCat 3D for Windows with opt-in local task status",
   "author": "Yukuai-pop and MuscleCat Contributors",
   "private": true,

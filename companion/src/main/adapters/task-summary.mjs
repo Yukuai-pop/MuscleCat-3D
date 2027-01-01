@@ -56,6 +56,8 @@ export function classifySafeTaskHint({ status, rawType = '', toolName = '' } = {
   }
 
   if (status === 'running') {
+    if (tn==='exec' || tn==='wait') return SAFE_TASK_HINTS.GENERIC_TOOL;
+    if (tn==='web_search') return SAFE_TASK_HINTS.WEB_SEARCH;
     if (/(test|pytest|vitest|jest|mocha|check)/.test(tn)) return SAFE_TASK_HINTS.RUN_TEST;
     if (/(apply_patch|patch|edit|write|replace|str_replace|multi_replace|create_file)/.test(combined)) {
       return SAFE_TASK_HINTS.EDIT_CODE;

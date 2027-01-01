@@ -158,7 +158,9 @@ function renderStatusPill() {
     el.livePill.textContent = '已暂停';
     el.livePill.className = 'pill-neutral';
   } else if (activeCount > 0) {
-    el.livePill.textContent = `本地监听中 (${activeCount})`;
+    el.livePill.textContent = activeCount === 1 && snap.activeAdapters.includes('codex')
+      ? (snap.source === 'codex' && snap.status !== 'idle' ? 'Codex · 已接收事件' : 'Codex · 等待新事件')
+      : `本地监听中 (${activeCount})`;
     el.livePill.className = 'pill-neutral pill-live';
   } else {
     el.livePill.textContent = '独立陪伴模式';

@@ -1,3 +1,4 @@
+import { Pages } from './pages.mjs';
 import { Motion } from '../shared/motion.mjs';
 /**
  * MuscleCat Renderer:
@@ -39,8 +40,11 @@ const api = window.musclecat;
 let config = null;
 let manifest = null;
 let clipMetaMap = new Map(); // clipId -> meta
-const atlasCache = new Map();
-let loadingClips = new Set();
+const pages = new Pages(async name => {
+  const response = await fetch('../../assets/pet/'+name);
+  if (!response.ok) throw new Error('Page missing');
+  return response.blob();
+});
 let giftOpenedManually = false;
 let transientUntil = 0;
 let agentSnap = { mode: 'live', status: 'idle', clip: 'idle', source: null, sessionId: null, projectLabel: null, stale: false, elapsedMs: 0, sessionCount: 0, demoActive: false };
@@ -79,64 +83,21 @@ function formatElapsed(ms) {
   return `${min}m${sec % 60}s`;
 }
 
-function loadImage(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
+function pageOf(id,frame) {
+  const clip = clipMetaMap.get(id);
+  return clip.files[Math.floor(frame/clip.pageSize)];
 }
 
-function evictUnusedAtlases(keepIds) {
-  for (const [id, entry] of atlasCache.entries()) {
-    if (keepIds.has(id)) continue;
-    try {
-      entry.bmp?.close?.();
-    } catch {
-      // ignore
-    }
-    atlasCache.delete(id);
+// Follow the motion controller through turns, holds, loops and reversals.
+// A six-tick lookahead covers a page boundary even on a two-frame exit.
+function preparePages(desired) {
+  const next = Object.assign(new Motion(clipMetaMap),motion);
+  const wanted = new Set([pageOf(next.id,next.index)]);
+  for (let i=0;i<6;i++) {
+    next.tick(desired);
+    wanted.add(pageOf(next.id,next.index));
   }
-}
-
-async function ensureClipLoaded(clipId) {
-  if (!clipId || !clipMetaMap.has(clipId)) return null;
-  if (atlasCache.has(clipId)) {
-    // Refresh LRU order
-    const existing = atlasCache.get(clipId);
-    atlasCache.delete(clipId);
-    atlasCache.set(clipId, existing);
-    return existing;
-  }
-  if (loadingClips.has(clipId)) return null;
-  loadingClips.add(clipId);
-  try {
-    const meta = clipMetaMap.get(clipId);
-    const rel = meta.files?.[0];
-    if (!rel) return null;
-    const img = await loadImage(`../../assets/pet/${rel}`);
-    if (!img) return null;
-    if (!isWindowVisible && clipId !== 'idle') return null;
-    let bmp = img;
-    if (typeof createImageBitmap === 'function') {
-      try {
-        bmp = await createImageBitmap(img);
-        img.src = '';
-      } catch {
-        bmp = img;
-      }
-    }
-    const entry = { meta, bmp };
-    atlasCache.set(clipId, entry);
-    evictUnusedAtlases(new Set(['idle', activeClipId, clipId]));
-    if (clipId === activeClipId) {
-      drawCurrentFrame();
-    }
-    return entry;
-  } finally {
-    loadingClips.delete(clipId);
-  }
+  pages.select(wanted);
 }
 
 async function loadManifestAndIdle() {
@@ -149,7 +110,9 @@ async function loadManifestAndIdle() {
   }
   // Load ONLY idle at startup so Memory/GPU footprint stays ultra-light (D07)!
   if (clipMetaMap.has('idle')) {
-    await ensureClipLoaded('idle');
+    const first = pageOf('idle',0);
+    pages.select([first]);
+    await pages.pending.get(first);
   }
 }
 
@@ -181,15 +144,17 @@ function pickDesiredClip(nowMs) {
 }
 
 function drawCurrentFrame() {
-  const entry = atlasCache.get(activeClipId) || atlasCache.get('idle');
-  if (!entry) return;
-  const { meta, bmp } = entry;
+  if (!isWindowVisible || !clipMetaMap.has(activeClipId)) return;
+  const meta = clipMetaMap.get(activeClipId);
+  const bmp = pages.ready.get(pageOf(activeClipId,frameIdx));
+  if (!bmp) return;
   const cols = meta.cols || 1;
   const fw = meta.frameWidth || 448;
   const fh = meta.frameHeight || 448;
   const idx = Math.max(0, Math.min(meta.frames - 1, frameIdx));
-  const c = idx % cols;
-  const r = Math.floor(idx / cols);
+  const offset = idx % meta.pageSize;
+  const c = offset % cols;
+  const r = Math.floor(offset / cols);
 
   if (canvas.width !== fw || canvas.height !== fh) {
     canvas.width = fw;
@@ -203,20 +168,18 @@ function drawCurrentFrame() {
 
 function loop(nowMs) {
   rafId = null;
-  if (!isWindowVisible || config?.paused) return;
+  if (!isWindowVisible || config?.paused || !clipMetaMap.has('idle')) return;
   const interval = 1000/30;
   if (nowMs - lastFrameAt >= interval - .15) {
     const elapsed = Math.min(4,Math.floor((nowMs-lastFrameAt+.15)/interval));
     lastFrameAt = Math.max(nowMs-interval,lastFrameAt+elapsed*interval);
     const desired = pickDesiredClip(Date.now());
-    if (!atlasCache.has(desired)) ensureClipLoaded(desired);
-    if (!atlasCache.has(activeClipId)) ensureClipLoaded(activeClipId);
-    if (atlasCache.has(activeClipId) && atlasCache.has(desired) && !isDragging) {
+    preparePages(desired);
+    if (!isDragging) {
       for (let i=0;i<elapsed;i++) {
         stride += motion.tick(desired)*canvas.clientWidth;
         if (motion.id !== activeClipId) {
           activeClipId = motion.id;
-          evictUnusedAtlases(new Set(['idle',activeClipId,desired]));
           // Start counting a queued action only once the previous pose settles.
           if (overrideClip?.clipId === activeClipId && overrideClip.untilMs === Infinity)
             overrideClip.untilMs = Date.now()+overrideClip.durationMs;
@@ -236,7 +199,8 @@ function loop(nowMs) {
 }
 
 function ensureAnimationLoop() {
-  if (!isWindowVisible || config?.paused) {
+  if (!isWindowVisible || config?.paused || !clipMetaMap.has('idle')) {
+    pages.select([]);
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -298,7 +262,8 @@ function refreshBubbleFromAgentState() {
   } else if (agentSnap.status === 'unknown') {
     text = '暂未收到新事件，状态未知';
   }
-  bubbleText.textContent = text;
+  bubbleText.textContent = agentSnap.pendingQuestion && agentSnap.status !== 'waiting'
+    ? text + ' · 有问题等你回答' : text;
 
   const hasProject = Boolean(agentSnap.projectLabel && !agentSnap.demoActive);
   // If another Agent (e.g., both Codex & DeepSeek Harness) is also active, show a compact 1-line glimpse!
@@ -354,7 +319,6 @@ async function dismissGiftCard() {
 function triggerOneShotClip(clipId, durationMs = 2400) {
   if (!clipMetaMap.has(clipId)) return;
   overrideClip = { clipId, durationMs, untilMs: activeClipId === clipId ? Date.now()+durationMs : Infinity };
-  ensureClipLoaded(clipId);
   ensureAnimationLoop();
 }
 
@@ -520,7 +484,10 @@ api.onConfigChanged((nextCfg) => {
 
 api.onPetState((snap) => {
   const prevStatus = agentSnap?.status;
-  if (snap.status !== prevStatus && snap.status !== 'idle') overrideClip = null;
+  if (snap.status !== prevStatus && snap.status !== 'idle') {
+    overrideClip = null;
+    if (!giftOpenedManually && !giftCard.classList.contains('hidden')) giftCard.classList.add('hidden');
+  }
   if (snap.demoActive && !agentSnap?.demoActive) {
     overrideClip = null;
     if (!giftCard.classList.contains('hidden')) dismissGiftCard();
@@ -560,10 +527,8 @@ api.onWorkoutTrigger(({ clipId }) => {
 api.onVisibilityChanged((visible) => {
   isWindowVisible = Boolean(visible);
   if (!isWindowVisible) {
-    // Release non-idle atlases immediately when hidden to minimize idle RSS (D07)
-    evictUnusedAtlases(new Set(['idle']));
-  } else {
-    ensureClipLoaded(activeClipId);
+    lastPoint = null;
+    pages.select([]);
   }
   ensureAnimationLoop();
 });
@@ -580,7 +545,7 @@ async function init() {
 
   // First-run one-time closable New Year greeting (G01!)
   if (config && !config.giftSeen) {
-    setTimeout(() => { if (!agentSnap?.demoActive && !config?.giftSeen) showGiftCard(false); }, 650);
+    setTimeout(() => { if (agentSnap?.status === 'idle' && !agentSnap.demoActive && !config?.giftSeen) showGiftCard(false); }, 650);
   }
 }
 

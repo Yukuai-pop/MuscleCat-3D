@@ -166,15 +166,18 @@ export function display(
   nowMs,
   { activeTimeoutMs = 120000, terminalTimeoutMs = 45000, waitingStaleMs = 300000 } = {}
 ) {
+  // Keep a stale prompt visible if it is the only session, but never let
+  // an old request or quota warning hide a newer live task indefinitely.
+  const priority = s => s.stale && ['waiting','quota_empty'].includes(s.status) ? 2 : PRIORITY[s.status];
   const eligible = Object.values(state.sessions)
     .map((s) => {
       const age = Math.max(0, nowMs - s.timestampMs);
       if (ACTIVE.has(s.status) && age > activeTimeoutMs) return { ...s, status: 'unknown', stale: true };
       if (TERMINAL.has(s.status) && age > terminalTimeoutMs) return { ...s, status: 'idle', stale: true };
-      if (s.status === 'waiting' && age > waitingStaleMs) return { ...s, stale: true };
+      if (['waiting','quota_empty'].includes(s.status) && age > waitingStaleMs) return { ...s, stale: true };
       return { ...s, stale: false };
     })
-    .sort((a, b) => PRIORITY[b.status] - PRIORITY[a.status] || b.timestampMs - a.timestampMs);
+    .sort((a, b) => priority(b) - priority(a) || b.timestampMs - a.timestampMs);
 
   const s = eligible[0];
   const status = s?.status ?? 'idle';

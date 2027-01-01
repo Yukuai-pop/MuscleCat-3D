@@ -8,13 +8,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sanitizeProjectLabel, sanitizeSessionId } from '../../shared/state.mjs';
-import { IncrementalLogTailer } from './log-tailer.mjs';
+import { CodexFeed } from './codex-feed.mjs';
 import { classifySafeTaskHint } from './task-summary.mjs';
 
 const QUOTA_RE = /(insufficient[_\s-]?quota|usage[_\s-]?limit[_\s-]?reached|quota[_\s-]?(exceeded|exhausted|empty)|billing[_\s-]?hard[_\s-]?limit)/i;
 
 export function defaultCodexDir() {
-  return path.join(os.homedir(), '.codex', 'sessions');
+  return path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
 }
 
 export function discoverCodexSessionFiles(rootDir, maxFiles = 24) {
@@ -68,27 +68,50 @@ function parseTimestamp(obj, fallbackMs) {
   return fallbackMs;
 }
 
-export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Date.now(), sessionMetaCache = null, taskHints = null } = {}) {
+export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Date.now(), sessionMetaCache = null, taskHints = null, questions = null } = {}) {
+  if (typeof line !== 'string' || line.length>128*1024) return null;
   const fallbackSid = sessionIdFromFilename(filePath || 'rollout-codex.jsonl');
   let obj;
   try {
     obj = JSON.parse(line);
   } catch {
-    return {
-      source: 'codex',
-      sessionId: fallbackSid,
-      status: 'unknown',
-      timestampMs: Math.round(nowMs),
-      eventId: `codex-parseerr-${fallbackSid}-${lineIndex}`,
-      evidence: 'parse-error',
-      mode: 'live',
-    };
+    // Invalid records and mid-rotation fragments are not agent failures.
+    return null;
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
 
   const topType = String(obj.type ?? '').toLowerCase();
   const payload = obj.payload && typeof obj.payload === 'object' ? obj.payload : obj;
-  const subType = String(payload.type ?? obj.event ?? '').toLowerCase();
+  let subType = String(payload.type ?? obj.event ?? '').toLowerCase();
+  let toolName = String(payload.name ?? payload.tool_name ?? payload.tool ?? obj.name ?? '').toLowerCase();
+  const item = payload.item;
+  const sid = sanitizeSessionId(String(payload.session_id ?? obj.session_id ?? fallbackSid)) || fallbackSid;
+  if (['function_call','custom_tool_call','tool_call'].includes(subType) &&
+      /(^|[.\/:])request_user_input(_async)?$/.test(toolName)) {
+    subType='request_user_input';
+    if(toolName.endsWith('_async')) questions?.add(sid);
+  }
+  if (subType==='item_started' || subType==='item_completed') {
+    const kind=String(item?.type ?? '').replaceAll('_','').toLowerCase();
+    if(kind==='usermessage') subType='user_message';
+    else if(kind==='agentmessage' && item?.questions?.length) {
+      if (questions?.has(sid)) return null;
+      questions?.add(sid);
+      subType='request_user_input';
+    } else if(kind==='reasoning') subType='reasoning';
+    else if(kind==='commandexecution') subType='exec_command_begin';
+    else if(kind==='filechange') subType='patch_apply_begin';
+    else if(kind==='mcptoolcall') subType='mcp_tool_call_begin';
+    else if(kind==='imageview') {subType='tool_call';toolName='view_image';}
+    else if(kind==='websearch') {subType='tool_call';toolName='web_search';}
+    else return null;
+  }
+  if (subType==='message' && payload.role==='user') subType='user_message';
+  if (subType==='web_search_call') {subType='tool_call';toolName='web_search';}
+  // A tool return (including a command with an error) never completes a turn.
+  if (subType.endsWith('_output')) return null;
+  if (['user_message','task_started','turn_started','turn_aborted','task_cancelled'].includes(subType))
+    questions?.delete(sid);
   const timestampMs = parseTimestamp(obj, nowMs);
 
   // Cache safe project basename from session_meta without ever forwarding full cwd!
@@ -98,12 +121,11 @@ export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Dat
     return null;
   }
 
-  const sid = sanitizeSessionId(String(payload.session_id ?? obj.session_id ?? fallbackSid)) || fallbackSid;
   const projectLabel =
     sanitizeProjectLabel(payload.projectLabel ?? payload.cwd) ??
     (sessionMetaCache ? sessionMetaCache.get(filePath) : undefined);
 
-  const eventId = `codex-${sanitizeSessionId(String(obj.id ?? payload.call_id ?? `${lineIndex}-${timestampMs}`)) || lineIndex}`.slice(0, 128);
+  let eventId = `codex-${sanitizeSessionId(String(obj.id ?? payload.call_id ?? `${lineIndex}-${timestampMs}`)) || lineIndex}`.slice(0, 128);
   const errCode = String(payload.error?.code ?? payload.code ?? payload.error_type ?? obj.error?.code ?? '');
 
   let status = null;
@@ -128,6 +150,7 @@ export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Dat
     status = 'failed';
     evidence = 'explicit-event';
   } else if (subType === 'task_complete' || subType === 'turn_complete' || subType === 'agent_turn_complete') {
+    if (questions?.has(sid)) return null;
     status = 'success';
     evidence = 'explicit-event';
   } else if (
@@ -157,8 +180,10 @@ export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Dat
     return null;
   }
 
+  if (status==='success' && payload.turn_id)
+    eventId='done-'+sanitizeSessionId(String(payload.turn_id)).slice(-112);
+  if (['failed','cancelled','quota_empty','idle'].includes(status))questions?.delete(sid);
   if (taskHints) {
-    const toolName = String(payload.name ?? payload.tool_name ?? payload.tool ?? obj.name ?? '');
     taskHints.set(sid, classifySafeTaskHint({ status, rawType: subType || topType, toolName }));
   }
 
@@ -175,47 +200,66 @@ export function parseCodexLine(line, { filePath = '', lineIndex = 0, nowMs = Dat
 }
 
 export class CodexAdapter {
-  constructor({ rootDir = defaultCodexDir() } = {}) {
-    this.source = 'codex';
-    this.rootDir = rootDir;
-    this.tailer = new IncrementalLogTailer();
-    this.sessionMetaCache = new Map();
-    this.taskHints = new Map();
-    this.running = false;
+  constructor({ rootDir=defaultCodexDir(), wake=null }={}) {
+    this.source='codex';
+    this.rootDir=rootDir;
+    this.feed=new CodexFeed(rootDir,discoverCodexSessionFiles,wake);
+    this.sessionMetaCache=new Map();
+    this.taskHints=new Map();
+    this.questions=new Set();
+    this.restored=[];
+    this.running=false;
+  }
+
+  parse(filePath,line,lineIndex,nowMs) {
+    return parseCodexLine(line,{filePath,lineIndex,nowMs,
+      sessionMetaCache:this.sessionMetaCache,taskHints:this.taskHints,questions:this.questions});
   }
 
   start() {
-    this.running = true;
-    const files = discoverCodexSessionFiles(this.rootDir);
-    this.tailer.watermarkFiles(files);
+    this.running=true;
+    const latest=new Map();
+    const now=Date.now();
+    this.feed.start((file,line,i)=>{
+      const event=this.parse(file,line,i,now);
+      if(event)latest.set(event.sessionId,event);
+    });
+    // In particular never replay a completion, failure, notification or count.
+    this.restored=[...latest.values()].filter(e=>['thinking','running','waiting'].includes(e.status)
+      && now-e.timestampMs<120000 && e.timestampMs<=now+5000);
+    for(const e of this.restored)this.attachLabel(e);
+  }
+
+  attachLabel(event) {
+    if (!event.projectLabel)for(const [file,label] of this.sessionMetaCache) {
+      if(sessionIdFromFilename(file)===event.sessionId)event.projectLabel=label;
+    }
+    return event;
   }
 
   stop() {
-    this.running = false;
-    this.tailer.reset();
+    this.running=false;
+    this.feed.stop();
     this.sessionMetaCache.clear();
     this.taskHints.clear();
+    this.questions.clear();
+    this.restored=[];
   }
 
-  getTaskHint(sessionId) {
-    return this.taskHints.get(sessionId) ?? null;
-  }
+  getTaskHint(sessionId) { return this.taskHints.get(sessionId) ?? null; }
 
-  poll(nowMs = Date.now()) {
-    if (!this.running) return [];
-    const files = discoverCodexSessionFiles(this.rootDir);
-    const lines = this.tailer.pollFiles(files);
-    const events = [];
-    for (const item of lines) {
-      const ev = parseCodexLine(item.line, {
-        filePath: item.filePath,
-        lineIndex: item.lineIndex,
-        nowMs,
-        sessionMetaCache: this.sessionMetaCache,
-        taskHints: this.taskHints,
-      });
-      if (ev) events.push(ev);
+  poll(nowMs=Date.now()) {
+    if(!this.running)return [];
+    const events=[];
+    this.feed.poll((file,line,i)=>{
+      const ev=this.parse(file,line,i,nowMs);
+      if(ev)events.push(ev);
+    });
+    for(const file of this.sessionMetaCache.keys()) {
+      if(!this.feed.tracked.has(file))this.sessionMetaCache.delete(file);
     }
-    return events;
+    while(this.taskHints.size>64)this.taskHints.delete(this.taskHints.keys().next().value);
+    while(this.questions.size>64)this.questions.delete(this.questions.keys().next().value);
+    return events.map(e=>this.attachLabel(e));
   }
 }

@@ -8,7 +8,7 @@ fs.mkdirSync(logs);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   const app=await _electron.launch({
-    executablePath:path.join(out,'MuscleCat-3D-1.1.0','MuscleCat-3D.exe'),
+    executablePath:path.join(out,'MuscleCat-3D-1.2.0','MuscleCat-3D.exe'),
     env:{...process.env,MUSCLECAT_USER_DATA:profile},timeout:16000
   });
   try {

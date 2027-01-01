@@ -3,7 +3,7 @@
  * Strictly local-only; zero remote URLs, zero personal identifiers.
  */
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 export const DEFAULT_PET_NAME = '小橘';
 
 export const DEFAULT_GIFT_MESSAGE =

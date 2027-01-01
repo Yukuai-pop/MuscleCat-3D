@@ -44,7 +44,8 @@ export class AdapterManager extends EventEmitter {
       case 'deepseek-harness':
         return new DshAdapter({ rootDir: customDir || defaultDshDir() });
       case 'codex':
-        return new CodexAdapter({ rootDir: customDir || defaultCodexDir() });
+        return new CodexAdapter({ rootDir: customDir || defaultCodexDir(),
+          wake: () => this.tick(Date.now(),'codex') });
       case 'kimi-code':
         return new KimiAdapter({ rootDir: customDir || defaultKimiDir() });
       case 'claude-code':
@@ -90,6 +91,9 @@ export class AdapterManager extends EventEmitter {
             adapter._configuredDir = dirs[key] || '';
             adapter.start();
             this.adapters.set(key, adapter);
+            for (const event of adapter.restored || []) {
+              this.ingestLiveEvent(event,Date.now(),adapter.getTaskHint(event.sessionId),{silent:true,batch:true});
+            }
           }
         }
       }
@@ -113,7 +117,7 @@ export class AdapterManager extends EventEmitter {
    * Inject a normalized live event (used by adapters & automated tests).
    * Optional taskHint is accepted ONLY if present in SAFE_TASK_HINTS closed allowlist!
    */
-  ingestLiveEvent(event, nowMs = Date.now(), taskHint = null) {
+  ingestLiveEvent(event, nowMs = Date.now(), taskHint = null, {silent=false,batch=false}={}) {
     const res = reduce(this.liveState, event);
     if (!res.accepted) return res;
     this.liveState = res.state;
@@ -130,7 +134,7 @@ export class AdapterManager extends EventEmitter {
     }
 
     // Emit deduplicated notification for terminal / waiting / quota alerts
-    if (NOTIFY_STATUSES.has(event.status) && !this.demoActive) {
+    if (!silent && NOTIFY_STATUSES.has(event.status) && !this.demoActive) {
       const sig = `${event.status}:${event.eventId}`;
       if (this.lastNotifiedMap.get(key) !== sig) {
         this.lastNotifiedMap.set(key, sig);
@@ -144,13 +148,14 @@ export class AdapterManager extends EventEmitter {
         });
       }
     }
-    this.emitSnapshot(nowMs);
+    if (!batch) this.emitSnapshot(nowMs);
     return res;
   }
 
-  tick(nowMs = Date.now()) {
+  tick(nowMs = Date.now(), only = null) {
     if (this.paused) return;
     for (const adapter of this.adapters.values()) {
+      if (only && adapter.source !== only) continue;
       let events = [];
       try {
         events = adapter.poll(nowMs);
@@ -159,7 +164,7 @@ export class AdapterManager extends EventEmitter {
       }
       for (const ev of events) {
         const hint = typeof adapter.getTaskHint === 'function' ? adapter.getTaskHint(ev.sessionId) : null;
-        this.ingestLiveEvent(ev, nowMs, hint);
+        this.ingestLiveEvent(ev, nowMs, hint,{batch:true});
       }
     }
     this.emitSnapshot(nowMs);
@@ -229,7 +234,8 @@ export class AdapterManager extends EventEmitter {
     return {
       ...snap,
       sessions,
-      taskHint: primaryHint,
+      taskHint: snap.stale ? classifySafeTaskHint({status:snap.status}) : primaryHint,
+      pendingQuestion: snap.source==='codex' && Boolean(this.adapters.get('codex')?.questions.has(snap.sessionId)),
       demoActive: false,
       activeAdapters: Array.from(this.adapters.keys()),
     };
@@ -246,6 +252,7 @@ export class AdapterManager extends EventEmitter {
       projectLabel: snap.projectLabel,
       taskHint: snap.taskHint,
       stale: snap.stale,
+      pendingQuestion: snap.pendingQuestion,
       elapsedSeconds: Math.floor(snap.elapsedMs / 1000),
       sessions: snap.sessions,
       sessionCount: snap.sessionCount,

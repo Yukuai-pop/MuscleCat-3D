@@ -2,9 +2,9 @@
 
 ![绒毛小橘猫深蹲、摸头和卧推](docs/companion.png)
 
-[下载 1.1.0 完整版 ZIP](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.1.0/MuscleCat-3D-1.1.0-win-x64.zip) · [下载 1.0.0 轻量版 EXE](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.0.0/MuscleCat-3D.exe) · [版本记录](https://github.com/Yukuai-pop/MuscleCat-3D/releases)
+[下载 1.2.0 完整版 ZIP](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.2.0/MuscleCat-3D-1.2.0-win-x64.zip) · [下载 1.0.0 轻量版 EXE](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.0.0/MuscleCat-3D.exe) · [版本记录](https://github.com/Yukuai-pop/MuscleCat-3D/releases)
 
-## 1.1 完整版
+## 1.2 完整版
 
 在 Windows x64 上完整解压 ZIP，打开目录中的 **MuscleCat-3D.exe**。请把 EXE 和同目录文件一起保留。程序未经代码签名。运行时无需安装 Node.js 或 Blender。两个版本的程序和设置分开，建议同时只启动一个。
 
@@ -20,11 +20,29 @@
 
 默认关闭全部监听、开机自启和系统通知。需要时在设置中单独勾选 Codex、DeepSeek Harness、Kimi Code、Claude Code 或 OpenCode。可以选择日志目录。开启后程序在本机解析对应工具的会话日志，日志可能包含对话正文。气泡显示状态、项目名、用时和预设的任务短语。不会代为审批或上传日志。点击项目名只允许打开设置里手工登记的对应文件夹。
 
-已有文件从开启时的末尾开始跟踪，建议开启后再开始任务。实际提示取决于工具版本、日志格式和能否看到明确事件。只在明确收到额度耗尽事件时显示空碗。长时间没有新事件时会显示状态未知。测试使用合成日志，未覆盖五个工具所有真实版本。配置保存在 `%APPDATA%\MuscleCat-3D-Companion\settings.json`。
+**Codex 联动**　开启后会跟踪本地会话文件的新增记录，默认查找 `CODEX_HOME` 或用户目录下 `.codex` 里的 `sessions`。文件变化会触发检查，定时轮询用作补充。支持思考、工具执行、待确认、完成、失败、取消和明确的额度不足事件。异步提问尚未得到回答时，气泡会在后续工作状态旁保留提示。工具执行结束不会单独算作任务完成。
 
-### 修改 1.1
+启动时最多检查 4 个最近两分钟有更新的普通会话文件，每个读取至多 64 KiB 的文件头和 256 KiB 的末尾数据。只恢复最近的进行中状态，不重放历史通知和完成计数。如果末尾全是大段输出，可能要等下一条状态事件。常规监听最多追踪最近 24 个会话文件。普通日志中超过 128 KiB 的单条记录会被跳过。压缩归档仍走独立的增量解析流程。实际识别取决于 Codex 版本和日志格式，长时间无事件会提示状态未知。
 
-在 Windows x64、Node.js 24 环境从仓库根目录运行以下命令。仓库已包含 15 张透明 WebP 图集，共 538 帧，目标帧率为 30 fps。
+配置保存在 `%APPDATA%\MuscleCat-3D-Companion\settings.json`。开关和目录仅在本机保存。上一个版本见 [1.1.0](https://github.com/Yukuai-pop/MuscleCat-3D/releases/tag/v1.1.0)。
+
+### 内存与验证
+
+播放器根据接下来的动作帧选择需要解码的图集，隐藏或暂停时会释放位图，软件合成与主进程共享进程空间。渲染窗口继续使用沙箱和上下文隔离。
+
+同一台 Windows x64 机器的单轮短测，默认尺寸，每 0.5 秒汇总一次各进程的工作集。测试使用独立配置和合成任务。工作集合计可能重复计算共享页，结果仅供对照。
+
+| 场景 | 1.1.0 | 1.2.0 |
+| --- | ---: | ---: |
+| 待机 7 秒 | 333.4 MiB | 260.8 MiB |
+| 执行任务 9 秒 | 373.1 MiB | 270.1 MiB |
+| 隐藏 4 秒 | 338.5 MiB | 266.7 MiB |
+
+在 Windows 上构建后，从 `companion` 目录运行 `node tests/bench.cjs` 可重复内存测试。`node tests/live-codex.cjs --live-codex` 会临时打开使用独立设置的测试窗口，读取真实的本机 Codex 会话事件约 30 秒，请在有任务时运行。它只输出状态、动作名和是否检测到项目等诊断信息。常规自动化测试不连接真实会话。
+
+### 修改 1.2
+
+在 Windows x64、Node.js 24 环境从仓库根目录运行以下命令。仓库已包含 15 组动画，共 538 帧。每张透明 WebP 图集最多 8 帧，目标帧率为 30 fps。
 
 ```powershell
 Set-Location companion
@@ -36,7 +54,7 @@ npm run build:win
 node tests/desktop.cjs
 ```
 
-构建结果位于 `out/MuscleCat-3D-1.1.0`。桌面测试使用独立临时配置、模拟日志和实际打包的窗口。播放器位于 [pet.mjs](companion/src/renderer/pet.mjs)，动作衔接位于 [motion.mjs](companion/src/shared/motion.mjs)，五种工具的解析逻辑位于 [adapters](companion/src/main/adapters)。
+构建结果位于 `out/MuscleCat-3D-1.2.0`。桌面测试使用独立临时配置、模拟日志和实际打包的窗口。播放器位于 [pet.mjs](companion/src/renderer/pet.mjs)，动作衔接位于 [motion.mjs](companion/src/shared/motion.mjs)，五种工具的解析逻辑位于 [adapters](companion/src/main/adapters)。
 
 要重做新增动作，编辑 [extra.py](model/extra.py)。已安装 Blender 5.3.1 并加入 PATH 时，从仓库根目录运行以下命令。修改代码或设置界面无需重渲染。
 

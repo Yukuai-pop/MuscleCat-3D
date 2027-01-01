@@ -17,10 +17,14 @@ test('all 15 WebP atlases fit the 30 fps manifest and have alpha', async () => {
   assert.equal(clips.size,15);
   let total=0;
   for(const c of clips.values()) {
-    const info = await sharp(fs.readFileSync(new URL(c.files[0],assets))).metadata();
-    assert.ok(info.hasAlpha);
-    assert.equal(info.width,320*c.cols);
-    assert.equal(info.height,320*Math.ceil(c.frames/c.cols));
+    assert.equal(c.pageSize,8);
+    assert.equal(c.files.length,Math.ceil(c.frames/c.pageSize));
+    for(const [i,name] of c.files.entries()){
+      const info=await sharp(fs.readFileSync(new URL(name,assets))).metadata();
+      assert.ok(info.hasAlpha);
+      assert.equal(info.width,320*c.cols);
+      assert.equal(info.height,320*Math.ceil(Math.min(c.pageSize,c.frames-i*c.pageSize)/c.cols));
+    }
     assert.equal(c.fps,30);
     total += c.frames;
   }

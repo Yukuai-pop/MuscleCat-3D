@@ -26,19 +26,19 @@ export class IncrementalLogTailer {
    * Record startup watermark for existing files so history does NOT fire stale alerts.
    * For plain JSONL files we seek straight to EOF; for zstd files we record existing line count.
    */
-  watermarkFiles(filePaths) {
+  watermarkFiles(filePaths, prefixBytes = null) {
     for (const fp of filePaths.slice(0, this.maxTrackedFiles)) {
       try {
         const st = fs.statSync(fp);
         const isZstd = /\.zst(d)?$/i.test(fp);
         let lineCount = 0;
         if (isZstd && st.size > 0 && st.size <= MAX_ZSTD_READ_BYTES) {
-          const buf = fs.readFileSync(fp);
+          const buf = fs.readFileSync(fp).subarray(0,prefixBytes ?? st.size);
           const { text } = decompressZstdMultiFrame(buf);
           lineCount = text ? text.split(/\r?\n/).filter(Boolean).length : 0;
         }
         this.files.set(fp, {
-          size: st.size,
+          size: prefixBytes ?? st.size,
           mtimeMs: st.mtimeMs,
           offset: isZstd ? 0 : st.size,
           remainder: '',

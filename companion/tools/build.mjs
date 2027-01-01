@@ -10,7 +10,7 @@ if(process.platform!=='win32'||process.arch!=='x64')throw new Error('Windows x64
 const require=createRequire(import.meta.url);
 const dist=path.dirname(require('electron'));
 const base=fileURLToPath(new URL('../',import.meta.url));
-const output=path.resolve(base,'../out/MuscleCat-3D-1.1.0');
+const output=path.resolve(base,'../out/MuscleCat-3D-1.2.0');
 fs.mkdirSync(output,{recursive:true});
 const stage=fs.mkdtempSync(path.resolve(base,'../out/bundle-'));
 for(const name of ['src','assets','LICENSE','package.json']){
@@ -34,8 +34,8 @@ for(const group of ResEdit.Resource.IconGroupEntry.fromEntries(res.entries)){
   ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries,group.id,group.lang,ico.icons.map(i=>i.data));
 }
 for(const v of ResEdit.Resource.VersionInfo.fromEntries(res.entries)){
-  v.setProductVersion(1,1,0,0);
-  v.setFileVersion(1,1,0,0);
+  v.setProductVersion(1,2,0,0);
+  v.setFileVersion(1,2,0,0);
   for(const lang of v.getAvailableLanguages()){
     v.setStringValues(lang,{ProductName:'MuscleCat 3D',FileDescription:'MuscleCat 3D Companion',CompanyName:'Yukuai-pop',OriginalFilename:'MuscleCat-3D.exe'});
   }

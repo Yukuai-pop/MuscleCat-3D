@@ -17,20 +17,26 @@ await fs.mkdir(dest,{recursive:true});
 for(const [id,[len,bridge=0,dir]] of Object.entries(spec)){
   const folder=dir||id;
   const kind=dir?'cycle':id==='idle'?'idle':'pose';
-  const frames=bridge+len, cols=Math.ceil(Math.sqrt(frames));
-  const layers=[];
-  for(let i=0;i<frames;i++){
-    const clip=i<bridge?'to-'+folder:folder;
-    const num=i<bridge?i:i-bridge;
-    const input=path.join(root,kind==='pose'?'out/poses':'assets',clip,String(num).padStart(3,'0')+'.png');
-    layers.push({input,left:(i%cols)*size,top:Math.floor(i/cols)*size});
+  const frames=bridge+len, cols=4, pageSize=8;
+  const files=[];
+  for(let first=0;first<frames;first+=pageSize){
+    const layers=[];
+    const count=Math.min(pageSize,frames-first);
+    for(let i=first;i<first+count;i++){
+      const clip=i<bridge?'to-'+folder:folder;
+      const num=i<bridge?i:i-bridge;
+      const input=path.join(root,kind==='pose'?'out/poses':'assets',clip,String(num).padStart(3,'0')+'.png');
+      layers.push({input,left:(i%cols)*size,top:Math.floor((i-first)/cols)*size});
+    }
+    const file=id+(first?'-'+(first/pageSize):'')+'.webp';
+    files.push(file);
+    await sharp({create:{width:size*cols,height:size*Math.ceil(count/cols),channels:4,background:'#00000000'}})
+      .composite(layers).webp({quality:93,alphaQuality:99,effort:4,smartSubsample:true})
+      .toFile(path.join(dest,file));
   }
-  await sharp({create:{width:size*cols,height:size*Math.ceil(frames/cols),channels:4,background:'#00000000'}})
-    .composite(layers).webp({quality:93,alphaQuality:99,effort:4,smartSubsample:true})
-    .toFile(path.join(dest,id+'.webp'));
-  clips.push({id,kind,bridge,cols,frames,frameWidth:size,frameHeight:size,fps:30,files:[id+'.webp']});
+  clips.push({id,kind,bridge,cols,frames,frameWidth:size,frameHeight:size,fps:30,pageSize,files});
   console.log(id,frames);
 }
-await fs.writeFile(path.join(dest,'manifest.json'),JSON.stringify({schemaVersion:2,clips},null,2)+'\n');
+await fs.writeFile(path.join(dest,'manifest.json'),JSON.stringify({schemaVersion:3,clips},null,2)+'\n');
 await sharp(path.join(root,'assets/idle/000.png')).extract({left:65,top:19,width:170,height:170})
   .resize(128).png().toFile(path.join(dest,'../icon.png'));

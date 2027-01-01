@@ -46,6 +46,8 @@ const BASE_WIN_W = 288;
 
 // Use software compositing for the transparent 2D canvas.
 app.disableHardwareAcceleration();
+// Co-locate the software compositor with the main process. Renderer sandbox stays on.
+app.commandLine.appendSwitch('in-process-gpu');
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 
 // Keep the 3D edition separate from the original gift application.
