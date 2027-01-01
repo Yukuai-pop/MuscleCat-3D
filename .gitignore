@@ -1,0 +1,9 @@
+/out/
+*.blend*
+model/anchor.json
+model/Render/
+__pycache__/
+*.pyc
+.vs/
+*.user
+Thumbs.db
