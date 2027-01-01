@@ -1,0 +1,98 @@
+// Optional end-to-end smoke test. Only the isolated synthetic log is used.
+const {_electron} = require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const out=path.resolve(__dirname,'../../out');
+const profile=fs.mkdtempSync(path.join(out,'test-profile-'));
+const logs=path.join(profile,'logs');
+fs.mkdirSync(logs);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const app=await _electron.launch({
+    executablePath:path.join(out,'MuscleCat-3D-1.1.0','MuscleCat-3D.exe'),
+    env:{...process.env,MUSCLECAT_USER_DATA:profile},timeout:16000
+  });
+  try {
+    const tab=await app.firstWindow();
+    tab.setDefaultTimeout(6500);
+    tab.on('pageerror',err=>console.log('PAGE ERROR',err.message));
+    const call=(fn,arg)=>tab.evaluate(([name,value])=>window.musclecat[name](value),[fn,arg]);
+    const canvas=tab.locator('#pet-canvas');
+    const waitClip=id=>tab.waitForFunction(id=>document.querySelector('canvas').dataset.clip===id,id);
+    const config=await call('getConfig');
+    assert.ok(!config.launchAtLogin && !Object.values(config.agents).some(Boolean));
+    await tab.locator('#btn-gift-ok').waitFor();
+    await tab.screenshot({path:path.join(out,'first.png'),omitBackground:true});
+    await tab.locator('#btn-gift-ok').click();
+    await call('setConfig',{activitiesEnabled:false});
+    await waitClip('idle');
+    const hit=await canvas.evaluate(c=>[0,160].map(i=>c.getContext('2d').getImageData(i,i,1,1).data[3]));
+    assert.equal(hit[0],0);assert.ok(hit[1]>220);
+    const rate=await canvas.evaluate(async c=>{
+      let n=0;
+      const observer=new MutationObserver(()=>++n);
+      observer.observe(c,{attributes:true,attributeFilter:['data-frame']});
+      const start=performance.now();
+      await new Promise(r=>setTimeout(r,2500));
+      observer.disconnect();
+      return n*1000/(performance.now()-start);
+    });
+    console.log('PASS gift, alpha, idle draws/sec',rate.toFixed(2));
+    const box=await canvas.boundingBox();
+    const cx=box.x+box.width/2,cy=box.y+box.height/2;
+    await tab.mouse.move(cx,cy);
+    await tab.mouse.down();
+    await tab.mouse.move(cx-29,cy-20,{steps:4});
+    await tab.mouse.up();
+    await sleep(300);
+    assert.ok((await call('getConfig')).position);
+    await tab.mouse.click(cx,cy);
+    await waitClip('pet');
+    await call('triggerWorkout','walk_L');
+    await waitClip('walk_L');
+    await sleep(650);
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].hide());
+    await sleep(450);
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].showInactive());
+    await sleep(300);
+    const before=await canvas.getAttribute('data-frame');
+    await sleep(270);
+    assert.notEqual(await canvas.getAttribute('data-frame'),before);
+    await call('setPaused',true);
+    const paused=await canvas.getAttribute('data-frame');
+    await sleep(300);
+    assert.equal(await canvas.getAttribute('data-frame'),paused);
+    await call('setPaused',false);
+    await call('triggerWorkout','idle');
+    await waitClip('idle');
+    console.log('PASS drag, pet, walk, hide/restore, pause');
+    const created=app.waitForEvent('window');
+    await call('openSettings');
+    const settings=await created;
+    await settings.locator('#agents-list .agent-item').first().waitFor();
+    assert.equal(await settings.locator('#agents-list .agent-item').count(),5);
+    await settings.screenshot({path:path.join(out,'settings.png')});
+    await settings.close();
+    await call('triggerDemo');
+    await waitClip('thinking');
+    await sleep(850);
+    await tab.screenshot({path:path.join(out,'demo.png'),omitBackground:true});
+    await call('stopDemo');
+    await call('setConfig',{agents:{codex:true},logDirectories:{codex:logs}});
+    const file=path.join(logs,'rollout-test.jsonl');
+    const send=event=>fs.appendFileSync(file,JSON.stringify(event)+'\n');
+    send({type:'session_meta',payload:{cwd:'C:/work/Example'}});
+    send({type:'event_msg',payload:{type:'exec_approval_request',body:'SYNTHETIC-DO-NOT-SHOW'}});
+    await waitClip('waiting');
+    const snap=await call('getRuntimeSnapshot');
+    assert.equal(snap.status,'waiting');
+    assert.equal(snap.projectLabel,'Example');
+    assert.ok(!JSON.stringify(snap).includes('SYNTHETIC'));
+    send({type:'event_msg',payload:{type:'task_complete'}});
+    await waitClip('success');
+    assert.equal((await call('getConfig')).workoutCount,1);
+    await call('setConfig',{agents:{codex:false}});
+    assert.equal((await call('getRuntimeSnapshot')).status,'idle');
+    console.log('PASS settings, demo, synthetic Codex, privacy, completion, disable');
+    console.log('process memory KiB',await app.evaluate(({app})=>app.getAppMetrics().reduce((v,m)=>v+m.memory.workingSetSize,0)));
+  } finally { await app.close(); }
+})().catch(e=>{ console.error(e); process.exitCode=1; });

@@ -1,0 +1,25 @@
+{
+  "name": "musclecat-3d-companion",
+  "productName": "MuscleCat 3D Companion",
+  "version": "1.1.0",
+  "description": "MuscleCat 3D for Windows with opt-in local task status",
+  "author": "Yukuai-pop and MuscleCat Contributors",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "src/main/main.mjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "electron .",
+    "assets": "node tools/pack.mjs",
+    "build:win": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "electron": "44.9.3",
+    "pe-library": "1.0.1",
+    "playwright": "1.62.1",
+    "resedit": "2.0.3",
+    "sharp": "0.35.6"
+  }
+}

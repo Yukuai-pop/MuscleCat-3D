@@ -1,0 +1,6 @@
+{"type":"turn/start","id":"dsh-001","timestamp":1767150000000,"projectName":"MuscleCat"}
+{"type":"reasoning-chunks","id":"dsh-002","timestamp":1767150001000}
+{"type":"tool/call","id":"dsh-003","timestamp":1767150002500,"tool":"read_file"}
+{"type":"approval/request","id":"dsh-004","timestamp":1767150004000}
+{"type":"tool/result","id":"dsh-005","timestamp":1767150007000}
+{"type":"turn/end","id":"dsh-006","timestamp":1767150010000,"status":"completed"}

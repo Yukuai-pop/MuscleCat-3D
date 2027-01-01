@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "clips": [
+    {
+      "id": "idle",
+      "kind": "idle",
+      "bridge": 0,
+      "cols": 10,
+      "frames": 96,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "idle.webp"
+      ]
+    },
+    {
+      "id": "walk_L",
+      "kind": "cycle",
+      "bridge": 11,
+      "cols": 7,
+      "frames": 43,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "walk_L.webp"
+      ]
+    },
+    {
+      "id": "walk_R",
+      "kind": "cycle",
+      "bridge": 14,
+      "cols": 7,
+      "frames": 46,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "walk_R.webp"
+      ]
+    },
+    {
+      "id": "curl",
+      "kind": "cycle",
+      "bridge": 11,
+      "cols": 10,
+      "frames": 83,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "curl.webp"
+      ]
+    },
+    {
+      "id": "pet",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 4,
+      "frames": 14,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "pet.webp"
+      ]
+    },
+    {
+      "id": "success",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 19,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "success.webp"
+      ]
+    },
+    {
+      "id": "thinking",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 19,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "thinking.webp"
+      ]
+    },
+    {
+      "id": "waiting",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 18,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "waiting.webp"
+      ]
+    },
+    {
+      "id": "failed",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 18,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "failed.webp"
+      ]
+    },
+    {
+      "id": "sleep",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 6,
+      "frames": 29,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "sleep.webp"
+      ]
+    },
+    {
+      "id": "gift",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 24,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "gift.webp"
+      ]
+    },
+    {
+      "id": "quota_empty",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 5,
+      "frames": 22,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "quota_empty.webp"
+      ]
+    },
+    {
+      "id": "drink",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 6,
+      "frames": 30,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "drink.webp"
+      ]
+    },
+    {
+      "id": "squat",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 6,
+      "frames": 36,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "squat.webp"
+      ]
+    },
+    {
+      "id": "bench_press",
+      "kind": "pose",
+      "bridge": 0,
+      "cols": 7,
+      "frames": 41,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "fps": 30,
+      "files": [
+        "bench_press.webp"
+      ]
+    }
+  ]
+}

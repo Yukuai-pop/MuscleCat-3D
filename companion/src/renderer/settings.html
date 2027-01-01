@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';" />
+  <title>MuscleCat 3D · 设置</title>
+  <link rel="stylesheet" href="./settings.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <img src="../../assets/icon.png" alt="MuscleCat" class="brand-icon" />
+      <div>
+        <h1>MuscleCat 3D · 设置</h1>
+        <p class="subtitle">1.1.0　·　本地运行　·　无需账号</p>
+      </div>
+    </div>
+    <span id="workout-badge" class="counter-pill">任务完成 0 次</span>
+  </header>
+
+  <main class="content">
+    <!-- 1. Companion & Appearance -->
+    <section class="card">
+      <h2>外观与陪伴</h2>
+      <div class="row">
+        <label for="pet-name">小猫名称</label>
+        <input id="pet-name" type="text" maxlength="32" placeholder="小橘" />
+      </div>
+      <div class="row">
+        <label for="scale-range">缩放尺寸 <strong id="scale-val">100%</strong></label>
+        <input id="scale-range" type="range" min="0.7" max="1.5" step="0.05" value="1.0" />
+      </div>
+      <div class="row">
+        <label for="intensity-select">自主活动频率</label>
+        <select id="intensity-select">
+          <option value="calm">安静（偶尔散步/小睡）</option>
+          <option value="normal">标准（陪伴 + 间歇撸铁）</option>
+          <option value="lively">活力（频繁撸铁与互动）</option>
+        </select>
+      </div>
+      <div class="toggle-grid">
+        <label class="toggle"><input id="chk-top" type="checkbox" /> <span>窗口置顶</span></label>
+        <label class="toggle"><input id="chk-bubbles" type="checkbox" /> <span>显示状态气泡</span></label>
+        <label class="toggle"><input id="chk-activities" type="checkbox" /> <span>启用自主散步/训练</span></label>
+        <label class="toggle"><input id="chk-muted" type="checkbox" /> <span>静音系统提醒</span></label>
+        <label class="toggle"><input id="chk-paused" type="checkbox" /> <span>暂停活动与监听</span></label>
+        <label class="toggle"><input id="chk-eggs" type="checkbox" /> <span>启用摸头趣味彩蛋</span></label>
+        <label class="toggle"><input id="chk-autostart" type="checkbox" /> <span>开机自启（默认关闭）</span></label>
+      </div>
+      <div class="btn-row">
+        <button id="btn-reset-pos" type="button" class="btn-secondary">重置小猫位置</button>
+        <button id="btn-replay-gift" type="button" class="btn-secondary">再次查看新年祝福</button>
+      </div>
+    </section>
+
+    <!-- 2. Local AI Agent Listeners (Strictly Opt-in!) -->
+    <section class="card">
+      <div class="section-head">
+        <h2>本地 AI Agent 状态监听（默认关闭）</h2>
+        <span id="live-status-pill" class="pill-neutral">独立陪伴模式</span>
+      </div>
+      <p class="hint">
+        手动开启后，在本机只读解析会话日志。日志可能含有对话内容，气泡只显示任务状态、项目名和用时。不会自动审批或上传日志。
+      </p>
+      <div id="agents-list" class="agent-list"></div>
+
+      <div class="demo-bar">
+        <span>想先看看状态提醒？</span>
+        <button id="btn-demo" type="button" class="btn-accent">播放演示模式 (模拟)</button>
+        <button id="btn-stop-demo" type="button" class="btn-secondary hidden">停止演示</button>
+      </div>
+    </section>
+
+    <!-- 3. Registered Local Workspaces (Safe Jump Allowlist) -->
+    <section class="card">
+      <h2>已登记的本地项目目录（安全跳转白名单）</h2>
+      <p class="hint">点击气泡项目名时，仅允许打开下方手动登记且真实存在的本地文件夹，绝不执行日志中的路径或命令。</p>
+      <div id="ws-list" class="ws-list"></div>
+      <div class="ws-add">
+        <input id="ws-label" type="text" maxlength="80" placeholder="项目名（与气泡一致，如 MuscleCat）" />
+        <button id="btn-add-ws" type="button" class="btn-secondary">选择目录并登记</button>
+      </div>
+    </section>
+
+    <!-- 4. Gift Greeting Customization -->
+    <section class="card">
+      <h2>新年祝福文案（可自定义）</h2>
+      <textarea id="gift-message" rows="2" maxlength="240"></textarea>
+    </section>
+  </main>
+
+  <footer class="bottom-bar">
+    <span id="save-hint" class="save-hint">所有修改即时保存于本机用户目录</span>
+    <button id="btn-quit" type="button" class="btn-danger">退出 MuscleCat</button>
+  </footer>
+  <script type="module" src="./settings.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{"type":"session_meta","payload":{"cwd":"C:\\Users\\demo\\Workspaces\\MuscleCat"},"timestamp":1767150100000}
+{"type":"event_msg","payload":{"type":"task_started"},"timestamp":1767150100500}
+{"type":"response_item","payload":{"type":"function_call","call_id":"call_01"},"timestamp":1767150102000}
+{"type":"event_msg","payload":{"type":"exec_approval_request"},"timestamp":1767150104000}
+{"type":"event_msg","payload":{"type":"task_complete"},"timestamp":1767150108000}

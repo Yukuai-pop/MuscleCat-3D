@@ -1,0 +1,278 @@
+/* MuscleCat transparent desktop companion styles — Palette from Art Bible:
+ * Cream #F5ECDC | Forest Green #245646 | Warm Amber #D8914D | Charcoal #2D3134
+ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  color: #2d3134;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+#pet-canvas {
+  width: calc(100vh - 176px);
+  aspect-ratio: 1 / 1;
+  display: block;
+  pointer-events: auto;
+  cursor: grab;
+  filter: drop-shadow(0 6px 10px rgba(24, 28, 30, 0.22));
+}
+
+#pet-canvas.dragging {
+  cursor: grabbing;
+}
+
+/* Narrow refined floating status bubble — hugs right above MuscleCat's ears! */
+.bubble {
+  position: absolute;
+  bottom: calc(100vh - 182px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 198px;
+  max-width: 288px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(248, 241, 228, 0.97);
+  border: 1.5px solid #245646;
+  box-shadow: 0 6px 18px rgba(26, 38, 32, 0.22);
+  pointer-events: auto;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 10;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: rgba(248, 241, 228, 0.97);
+  border-right: 1.5px solid #245646;
+  border-bottom: 1.5px solid #245646;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.bubble.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+}
+
+.bubble.tone-warn {
+  border-color: #c27828;
+  background: rgba(255, 248, 234, 0.97);
+}
+
+.bubble.tone-warn::after {
+  border-color: #c27828;
+  background: rgba(255, 248, 234, 0.97);
+}
+
+.bubble.tone-error {
+  border-color: #b5483a;
+}
+
+.bubble.tone-error::after {
+  border-color: #b5483a;
+}
+
+.bubble-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #245646;
+  color: #f8f1e4;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bubble.tone-warn .badge {
+  background: #c27828;
+}
+
+.bubble.tone-error .badge {
+  background: #b5483a;
+}
+
+.bubble.demo .badge {
+  background: #4e5964;
+}
+
+.source {
+  color: #54615b;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.elapsed {
+  margin-left: auto;
+  color: #7a837e;
+  font-variant-numeric: tabular-nums;
+}
+
+.bubble-text {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #2d3134;
+  word-break: break-word;
+}
+
+.bubble-footer {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(36, 86, 70, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.bubble-footer.hidden {
+  display: none;
+}
+
+.link-btn {
+  background: transparent;
+  border: none;
+  color: #245646;
+  font-weight: 600;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-btn:hover {
+  color: #163b2f;
+}
+
+.extra {
+  color: #7a837e;
+  font-size: 10.5px;
+}
+
+/* One-time New Year greeting card — hugs neatly right above MuscleCat's ears */
+.gift-card {
+  position: absolute;
+  bottom: calc(100vh - 180px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 278px;
+  border-radius: 14px;
+  background: #fbf5e8;
+  border: 1.5px solid #245646;
+  box-shadow: 0 10px 26px rgba(24, 34, 28, 0.26);
+  overflow: hidden;
+  pointer-events: auto;
+  z-index: 20;
+}
+
+.gift-card.hidden {
+  display: none;
+}
+
+.gift-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 11px;
+  background: #245646;
+  color: #f6ebd6;
+}
+
+.gift-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.icon-close {
+  background: transparent;
+  border: none;
+  color: #f6ebd6;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.gift-body {
+  max-height: 84px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 11px 12px 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #2d3134;
+}
+
+.gift-footer {
+  padding: 6px 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gift-attr {
+  font-size: 11px;
+  color: #5d6a63;
+  line-height: 1.35;
+}
+
+.primary-pill {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 13px;
+  background: #d8914d;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.primary-pill:hover {
+  background: #c07a38;
+}

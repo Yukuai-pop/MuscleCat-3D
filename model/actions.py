@@ -4,7 +4,7 @@ from math import cos,sin,pi,exp,radians,sqrt
 from mathutils import Matrix,Vector,Quaternion
 base=Path(__file__).resolve().parent
 args=sys.argv[sys.argv.index('--')+1:]
-mode=args[0];title=mode.capitalize()
+mode='idle' if args[0]=='extra' else args[0];title=mode.capitalize()
 s=b.context.scene;vl=b.context.view_layer;obs=b.data.objects
 rig=next(o for o in s.objects if o.type=='ARMATURE')
 assert Path(b.data.filepath).name=='MuscleCat-Rig.blend'
@@ -233,50 +233,54 @@ def curl(t,f):
         tail(i,1.85*sin(k-.16)+1*lift,-1.96*lift+1.13*cos(k),3.4*sin(k+.44)+2*force)
     blink=ramp(f,33,36)-ramp(f,37,41)
     gaze(-.79*(ramp(f,3,9)-ramp(f,34,41)),-.65*watch+.35*up,.45*up-.55*force,blink+(1-blink)*(.25*force+.045*up))
-for i in range(N+1):
-    t=i/N
-    for p in pb:p.matrix_basis=Matrix.Identity(4)
-    globals()[mode](t,i)
-    key(i+1)
-for ob,tag in [(rig,'Body'),(eyes,'Eyes')]:
-    act=ob.animation_data.action
-    act.name=title+' • '+tag;act.use_fake_user=True
-    for layer in act.layers:
-        for strip in layer.strips:
-            for bag in strip.channelbags:
-                for fc in bag.fcurves:
-                    for pt in fc.keyframe_points:pt.interpolation='LINEAR'
-                    fc.modifiers.new('CYCLES')
-if mode=='walk':
-    master.animation_data_create()
-    for fr,dist in [(1,0.),(N+1,-STRIDE/200)]:
-        master.location.y=dist
-        master.keyframe_insert(data_path='location',index=1,frame=fr)
-    a=master.animation_data.action;a.name='Walk • forward travel';a.use_fake_user=True
-    for fc in a.layers[0].strips[0].channelbags[0].fcurves:
-        for pt in fc.keyframe_points:pt.interpolation='LINEAR'
-        fc.extrapolation='LINEAR'
-    master.animation_data.action=None;master.location.y=0.
-    master['Travel']=0.
-    master.id_properties_ui('Travel').update(min=0.,max=1.,default=0.,description='0 原地循环，1 前进一个步幅')
-    d=master.driver_add('location',1).driver;d.type='SCRIPTED';d.expression='-travel*(frame-1)*0.024375'
-    var=d.variables.new();var.type='SINGLE_PROP';var.name='travel';var.targets[0].id=master;var.targets[0].data_path='["Travel"]'
-for m,fr in {'idle':[('Breathe',1),('Left ear',22),('Blink',44),('Right ear',69)],'walk':[('Left contact',1),('Pass',9),('Right contact',17),('Pass',25)],'curl':[('Set',1),('Pull',14),('Hold',33),('Lower',46),('Settle',65)]}[mode]:
-    s.timeline_markers.new(m,frame=fr)
-s.frame_set(1);vl.update()
-for c in b.data.collections:
-    if c.name.startswith('03 '):c.hide_viewport=True
-s['motion_info']='30 fps • frames 1 to %d • loop closure at %d'%(N,N+1)
-s['body_demo']=title
-s['default_pose']='Use MuscleCat-Rig.blend for the neutral pose'
-for ar in b.context.screen.areas:
-    if ar.type=='VIEW_3D':
-        z=ar.spaces.active
-        z.overlay.show_overlays=False
-        z.region_3d.view_rotation=Quaternion((0,0,1),radians({'idle':12,'walk':52,'curl':12}[mode]))@Quaternion((1,0,0),radians(85))
-        z.region_3d.view_distance=6.4
-for text in list(b.data.texts):
-    if 'Rig guide' in text.name:text.clear();text.write('MuscleCat • '+title+'\n本动作按 30 帧每秒循环。空格播放，Shift + Alt + Z 可切换显示叠加层。F12 查看毛发渲染。\n'.replace('Shift + Alt + Z 可切换显示叠加层。','点击右上角叠加层图标可显示骨骼。')+'身体和眼神分别使用独立动作。原始挥爪和下蹲保留在MuscleCat-Rig.blend 中。\n'+('走路默认原地循环。将 Ginger • Master 的自定义属性 Travel 改为 1 即可让前进轨道生效。\n' if mode=='walk' else ''))
-b.context.preferences.filepaths.save_version=0
-b.ops.wm.save_as_mainfile(filepath=str(base/('MuscleCat-'+title+'.blend')),compress=True)
-print('Saved',title,N,'frames',rig.animation_data.action.name,eyes.animation_data.action.name)
+if args[0]=='extra':
+    import runpy
+    runpy.run_path(str(base/'extra.py'), init_globals=globals())
+else:
+    for i in range(N+1):
+        t=i/N
+        for p in pb:p.matrix_basis=Matrix.Identity(4)
+        globals()[mode](t,i)
+        key(i+1)
+    for ob,tag in [(rig,'Body'),(eyes,'Eyes')]:
+        act=ob.animation_data.action
+        act.name=title+' • '+tag;act.use_fake_user=True
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for fc in bag.fcurves:
+                        for pt in fc.keyframe_points:pt.interpolation='LINEAR'
+                        fc.modifiers.new('CYCLES')
+    if mode=='walk':
+        master.animation_data_create()
+        for fr,dist in [(1,0.),(N+1,-STRIDE/200)]:
+            master.location.y=dist
+            master.keyframe_insert(data_path='location',index=1,frame=fr)
+        a=master.animation_data.action;a.name='Walk • forward travel';a.use_fake_user=True
+        for fc in a.layers[0].strips[0].channelbags[0].fcurves:
+            for pt in fc.keyframe_points:pt.interpolation='LINEAR'
+            fc.extrapolation='LINEAR'
+        master.animation_data.action=None;master.location.y=0.
+        master['Travel']=0.
+        master.id_properties_ui('Travel').update(min=0.,max=1.,default=0.,description='0 原地循环，1 前进一个步幅')
+        d=master.driver_add('location',1).driver;d.type='SCRIPTED';d.expression='-travel*(frame-1)*0.024375'
+        var=d.variables.new();var.type='SINGLE_PROP';var.name='travel';var.targets[0].id=master;var.targets[0].data_path='["Travel"]'
+    for m,fr in {'idle':[('Breathe',1),('Left ear',22),('Blink',44),('Right ear',69)],'walk':[('Left contact',1),('Pass',9),('Right contact',17),('Pass',25)],'curl':[('Set',1),('Pull',14),('Hold',33),('Lower',46),('Settle',65)]}[mode]:
+        s.timeline_markers.new(m,frame=fr)
+    s.frame_set(1);vl.update()
+    for c in b.data.collections:
+        if c.name.startswith('03 '):c.hide_viewport=True
+    s['motion_info']='30 fps • frames 1 to %d • loop closure at %d'%(N,N+1)
+    s['body_demo']=title
+    s['default_pose']='Use MuscleCat-Rig.blend for the neutral pose'
+    for ar in b.context.screen.areas:
+        if ar.type=='VIEW_3D':
+            z=ar.spaces.active
+            z.overlay.show_overlays=False
+            z.region_3d.view_rotation=Quaternion((0,0,1),radians({'idle':12,'walk':52,'curl':12}[mode]))@Quaternion((1,0,0),radians(85))
+            z.region_3d.view_distance=6.4
+    for text in list(b.data.texts):
+        if 'Rig guide' in text.name:text.clear();text.write('MuscleCat • '+title+'\n本动作按 30 帧每秒循环。空格播放，Shift + Alt + Z 可切换显示叠加层。F12 查看毛发渲染。\n'.replace('Shift + Alt + Z 可切换显示叠加层。','点击右上角叠加层图标可显示骨骼。')+'身体和眼神分别使用独立动作。原始挥爪和下蹲保留在MuscleCat-Rig.blend 中。\n'+('走路默认原地循环。将 Ginger • Master 的自定义属性 Travel 改为 1 即可让前进轨道生效。\n' if mode=='walk' else ''))
+    b.context.preferences.filepaths.save_version=0
+    b.ops.wm.save_as_mainfile(filepath=str(base/('MuscleCat-'+title+'.blend')),compress=True)
+    print('Saved',title,N,'frames',rig.animation_data.action.name,eyes.animation_data.action.name)

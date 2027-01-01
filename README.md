@@ -1,12 +1,70 @@
 # MuscleCat 3D
 
+![绒毛小橘猫深蹲、摸头和卧推](docs/companion.png)
+
+[下载 1.1.0 完整版 ZIP](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.1.0/MuscleCat-3D-1.1.0-win-x64.zip) · [下载 1.0.0 轻量版 EXE](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.0.0/MuscleCat-3D.exe) · [版本记录](https://github.com/Yukuai-pop/MuscleCat-3D/releases)
+
+## 1.1 完整版
+
+在 Windows x64 上完整解压 ZIP，打开目录中的 **MuscleCat-3D.exe**。请把 EXE 和同目录文件一起保留。程序未经代码签名。运行时无需安装 Node.js 或 Blender。两个版本的程序和设置分开，建议同时只启动一个。
+
+| 操作 | 效果 |
+| --- | --- |
+| 单击、双击、拖动 | 摸头、举哑铃、移动并记住位置 |
+| 右键小猫或托盘图标 | 左右散步、自由活动、休息、弯举、深蹲、卧推、喝水和小睡 |
+| 右键 → 设置 | 改名字、调整大小和活动频率、开关彩蛋、修改祝福、配置任务提示 |
+| 播放状态演示 | 用模拟数据预览任务提醒，不计入完成次数 |
+| 双击托盘图标 | 隐藏或显示小猫。要同时停止监听，请使用「暂停活动与监听」 |
+
+### 本地任务提示
+
+默认关闭全部监听、开机自启和系统通知。需要时在设置中单独勾选 Codex、DeepSeek Harness、Kimi Code、Claude Code 或 OpenCode。可以选择日志目录。开启后程序在本机解析对应工具的会话日志，日志可能包含对话正文。气泡显示状态、项目名、用时和预设的任务短语。不会代为审批或上传日志。点击项目名只允许打开设置里手工登记的对应文件夹。
+
+已有文件从开启时的末尾开始跟踪，建议开启后再开始任务。实际提示取决于工具版本、日志格式和能否看到明确事件。只在明确收到额度耗尽事件时显示空碗。长时间没有新事件时会显示状态未知。测试使用合成日志，未覆盖五个工具所有真实版本。配置保存在 `%APPDATA%\MuscleCat-3D-Companion\settings.json`。
+
+### 修改 1.1
+
+在 Windows x64、Node.js 24 环境从仓库根目录运行以下命令。仓库已包含 15 张透明 WebP 图集，共 538 帧，目标帧率为 30 fps。
+
+```powershell
+Set-Location companion
+npm ci
+npm test
+npm start
+# 从托盘退出后再构建
+npm run build:win
+node tests/desktop.cjs
+```
+
+构建结果位于 `out/MuscleCat-3D-1.1.0`。桌面测试使用独立临时配置、模拟日志和实际打包的窗口。播放器位于 [pet.mjs](companion/src/renderer/pet.mjs)，动作衔接位于 [motion.mjs](companion/src/shared/motion.mjs)，五种工具的解析逻辑位于 [adapters](companion/src/main/adapters)。
+
+要重做新增动作，编辑 [extra.py](model/extra.py)。已安装 Blender 5.3.1 并加入 PATH 时，从仓库根目录运行以下命令。修改代码或设置界面无需重渲染。
+
+```powershell
+.\model\rebuild.ps1 -ModelOnly
+blender -b --factory-startup --disable-autoexec .\model\MuscleCat-Rig.blend --python-exit-code 1 -P .\model\actions.py -- extra
+Set-Location companion
+npm run assets
+npm run build:win
+```
+
+新增动作在 Blender 中逐帧计算骨骼和道具姿势，使用对称帧收势。基础动画和动作间转身帧沿用 1.0 的资产。修改基础造型时请去掉 `-ModelOnly`，以便一并重画基础动画。
+
+### 来源与许可
+
+[companion](companion/) 基于 MuscleCat Contributors 的 MIT 许可桌宠源码，保留其[原始许可声明](companion/LICENSE)。本项目改用绒毛橘猫模型与动画，重写了帧调度、动作衔接和打包流程，修复了关闭监听后的旧状态、隐藏恢复及大文件增量读取等问题。新代码和美术采用 [MIT 许可](LICENSE)。
+
+---
+
+## 1.0 轻量版
+
 ![绿发带小橘猫散步、休息和举哑铃](docs/cover.png)
 
 一只住在 Windows 桌面上的绒毛橘猫。它会眨眼、动耳朵、左右散步，还会用右爪举哑铃。用 Blender 制作骨骼动画，桌面端按每秒 30 帧播放带透明通道的预渲染画面。
 
-[下载 Windows x64 单文件版](https://github.com/Yukuai-pop/MuscleCat-3D/releases/latest/download/MuscleCat-3D.exe) · [所有版本](https://github.com/Yukuai-pop/MuscleCat-3D/releases) · [反馈问题](https://github.com/Yukuai-pop/MuscleCat-3D/issues)
+[下载 Windows x64 单文件版](https://github.com/Yukuai-pop/MuscleCat-3D/releases/download/v1.0.0/MuscleCat-3D.exe) · [所有版本](https://github.com/Yukuai-pop/MuscleCat-3D/releases) · [反馈问题](https://github.com/Yukuai-pop/MuscleCat-3D/issues)
 
-## 让小猫出现在桌面上
+### 启动轻量版
 
 在装有 .NET Framework 4.8 的 64 位 Windows 上双击 `MuscleCat-3D.exe`。初次启动时，小猫位于主屏幕右下角。程序未做数字签名，可在发布页核对 SHA-256。无需安装 Blender，无需联网。
 
@@ -22,9 +80,9 @@
 
 小猫会走完一轮步子或放下哑铃再换动作。手动散步到达屏幕边缘后会停下。选「自由活动」可恢复自动轮换。暂停和隐藏都会停止动画计时器。
 
-配置保存在 `%LOCALAPPDATA%\MuscleCat-3D\settings.txt`。本项目独立运行，不读取其他桌宠的配置，不监控其他应用，也不注册开机启动。
+配置保存在 `%LOCALAPPDATA%\MuscleCat-3D\settings.txt`。1.0 轻量版独立运行，不读取其他桌宠的配置，不监控其他应用，也不注册开机启动。
 
-## 修改和运行
+### 修改和运行轻量版
 
 在 Windows PowerShell 或 PowerShell 7 中运行以下命令。仓库内含全部 268 帧透明 PNG，日常修改行为或菜单可以跳过渲染。
 
@@ -74,6 +132,6 @@ Set-Location MuscleCat-3D
 
 在没有窗口遮挡主屏右下角的交互式 Windows 会话中运行。测试会临时显示小猫，检查动作顺序、屏幕边界、所有画面的透明度、GDI 资源回收、点击穿透、暂停、隐藏、缩放和菜单，并输出 10 秒内的画面提交速率、CPU 和工作集。测试不写入个人设置。
 
-## 许可
+### 许可
 
 本仓库的程序、角色制作脚本和随附渲染帧采用 [MIT 许可](LICENSE)。

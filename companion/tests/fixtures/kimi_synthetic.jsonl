@@ -1,0 +1,4 @@
+{"type":"TurnBegin","id":"k-01","timestamp":1767150200000,"payload":{"workspaceName":"MuscleCat"}}
+{"type":"ToolCall","id":"k-02","timestamp":1767150201500}
+{"type":"ApprovalRequest","id":"k-03","timestamp":1767150203000}
+{"type":"TurnEnd","id":"k-04","timestamp":1767150206000}

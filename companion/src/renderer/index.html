@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';" />
+  <title>MuscleCat 3D · 绒毛橘猫</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- Floating narrow status bubble (appears only when active or triggered; clicks interact cleanly) -->
+    <div id="bubble" class="bubble hidden" role="status" aria-live="polite">
+      <div class="bubble-header">
+        <span id="bubble-badge" class="badge">陪伴中</span>
+        <span id="bubble-source" class="source"></span>
+        <span id="bubble-elapsed" class="elapsed"></span>
+      </div>
+      <div id="bubble-text" class="bubble-text">今天也辛苦了</div>
+      <div id="bubble-footer" class="bubble-footer hidden">
+        <button id="btn-open-workspace" class="link-btn" type="button"></button>
+        <span id="bubble-extra" class="extra"></span>
+      </div>
+    </div>
+
+    <!-- One-time closable New Year gift card (replayable from tray/context menu) -->
+    <div id="gift-card" class="gift-card hidden" role="dialog" aria-label="新年祝福">
+      <div class="gift-ribbon">
+        <span class="gift-title">MuscleCat · 2027</span>
+        <button id="btn-close-gift" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <p id="gift-body" class="gift-body"></p>
+      <div class="gift-footer">
+        <span id="gift-attr" class="gift-attr"></span>
+        <button id="btn-gift-ok" class="primary-pill" type="button">收下小猫</button>
+      </div>
+    </div>
+
+    <!-- Transparent pet sprite canvas (pixel-alpha hit tested!) -->
+    <canvas id="pet-canvas" width="320" height="320"></canvas>
+  </div>
+  <script type="module" src="./pet.mjs"></script>
+</body>
+</html>
